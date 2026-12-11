@@ -180,6 +180,31 @@ footer{padding-block:22px;font-size:13px;color:var(--muted)}
 .calc input{width:120px;padding:9px 10px;border:1px solid var(--line);background:var(--surface);border-radius:2px}
 .calc output{font-family:var(--mono);font-size:14px}
 .note{font-size:14px;color:var(--muted);border-left:3px solid var(--accent);padding-left:12px}
+/* probalo en tu espacio */
+.try{display:grid;gap:14px}
+.try>h4{margin-bottom:0}
+.try-intro{margin:0;color:var(--muted)}
+.try-drop{display:grid;justify-items:center;gap:6px;border:1.5px dashed var(--accent);background:var(--chip);padding:30px 16px;text-align:center;cursor:pointer}
+.try-drop b{font-size:16px}.try-drop span{font-size:13px;color:var(--muted)}
+.try-drop:hover{background:color-mix(in srgb,var(--chip) 82%,var(--accent))}
+.try-steps{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--muted)}
+.try-steps li b{font-family:var(--mono);color:var(--accent);margin-right:6px}
+.tlbl{font-size:12px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tcols{display:flex;gap:8px;flex-wrap:wrap}
+.tcols button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--bg);padding:3px 12px 3px 3px;border-radius:99px;cursor:pointer;font-size:13.5px}
+.tcols button[aria-pressed="true"]{border-color:var(--accent);outline:2px solid var(--accent)}
+.tcols img,.tcols i{width:26px;height:26px;border-radius:50%;object-fit:cover;display:block;background:var(--chip)}
+.tsw{background:var(--chip);text-align:center;padding:8px;line-height:0}
+.tstage{position:relative;display:inline-block;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.tstage>img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;pointer-events:none;-webkit-user-drag:none}
+.tz{position:absolute;outline:2px solid var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.tz.live{outline-style:dashed;background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.tfill{position:absolute;inset:0;background-size:cover;background-position:center;background-color:var(--accent)}
+.tz button{position:absolute;right:-11px;top:-11px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#221c06;color:#fff;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.thint{font-size:13px;color:var(--muted);margin:0}
+.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.trow input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+.tnote{width:100%;padding:9px 10px;border:1px solid var(--line);background:var(--bg);border-radius:2px}
 /* admin */
 .adm{position:fixed;inset:0 0 0 auto;width:min(560px,100%);z-index:60;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
 .adm-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border-bottom:1px solid var(--line)}
@@ -253,7 +278,7 @@ var app=document.getElementById('app');
 if(!S.works)S.works={title:'Obras realizadas',sub:'Trabajos terminados con nuestros productos.',items:[]};
 if(!S.biz.facts)S.biz.facts=[['{productos} líneas','de productos'],['{tonos} tonos','madera, mármol, lino y lisos'],['B1','autoextinguibles'],['0 obra','húmeda: sin polvo ni escombro']];
 if(!S.biz.why){S.biz.whyEyebrow='Por qué elegirnos';S.biz.whyTitle='Renová sin romper';S.biz.why=[['Colocación en seco','Machimbre, click, clips o adhesivo. Sin cemento, sin esperas de fragüe.'],['Resistentes a la humedad','Baños, cocinas y exteriores con productos lavables e impermeables.'],['Fichas técnicas claras','Medidas, rendimiento por caja y accesorios de cada línea, para cotizar exacto.'],['Asesoramiento','Te ayudamos a calcular cuántas cajas o placas necesita tu ambiente.']]}
-var ui={menu:false,cat:'Todos',open:null,color:0,adm:false,tab:'prod',sel:null,dirty:false,canEdit:false,artifact:null,saving:false,confirmDel:false,calc:''};
+var ui={menu:false,cat:'Todos',open:null,color:0,adm:false,tab:'prod',sel:null,dirty:false,canEdit:false,artifact:null,saving:false,confirmDel:false,calc:'',tImg:null,tR:[],tOp:0.9,tZone:'',tNote:''};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function money(v){var n=parseFloat(String(v).replace(',','.'));if(!isFinite(n)||n<=0)return '';return (S.biz.currency||'$')+' '+n.toLocaleString('es-AR',{maximumFractionDigits:2})}
@@ -354,10 +379,52 @@ function modal(p){
   if(wa)h+='<a class="btn gold" href="'+esc(wa)+'" target="_blank" rel="noopener" style="align-self:flex-start">Consultar por WhatsApp</a>';
   h+='</div></div>';
   if(p.colors.length)h+='<div class="msec"><h4>Colores disponibles · '+p.colors.length+' tonos'+(c?' · '+esc(c.n):'')+'</h4><div class="colors">'+p.colors.map(function(cc,i){return '<button data-color="'+i+'" aria-pressed="'+(i===ui.color)+'">'+(cc.img?'<div class="cimg"><img src="'+cc.img+'" alt=""'+fr(cc)+'></div>':'')+'<span>'+esc(cc.n)+'</span></button>'}).join('')+'</div></div>';
+  h+=trySec(p);
   if(p.specs.length)h+='<div class="msec"><h4>Especificaciones técnicas</h4><dl class="specs">'+p.specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join('')+'</dl></div>';
   if(p.acc.length)h+='<div class="msec"><h4>Accesorios complementarios</h4><div class="accs">'+p.acc.map(function(a){return '<div'+(a[2]?' class="wimg"':'')+'>'+(a[2]?'<img src="'+a[2]+'" alt="">':'')+'<p><b>'+esc(a[0])+'</b><span>'+esc(a[1])+'</span></p></div>'}).join('')+'</div></div>';
   if(p.notes)h+='<div class="msec"><h4>Notas de colocación</h4><p class="note">'+esc(p.notes)+'</p></div>';
   return h+'</div></div>';
+}
+/* ---------- probalo en tu espacio ---------- */
+var TILES={};
+function tryTile(c){if(!c||!c.img)return null;if(TILES[c.img])return TILES[c.img]==='wait'?null:TILES[c.img];TILES[c.img]='wait';var im=new Image();im.onload=function(){var Z=Math.max(c.zoom||1,2.2),s=Math.min(im.naturalWidth,im.naturalHeight)/Z,fx=(c.fx==null?50:c.fx)/100,fy=(c.fy==null?50:c.fy)/100,sx=Math.max(0,Math.min(im.naturalWidth-s,im.naturalWidth*fx-s/2)),sy=Math.max(0,Math.min(im.naturalHeight-s,im.naturalHeight*fy-s/2)),n=Math.round(Math.min(400,s*1.5)),cv=document.createElement('canvas');cv.width=n;cv.height=n;cv.getContext('2d').drawImage(im,sx,sy,s,s,0,0,n,n);TILES[c.img]=cv.toDataURL('image/jpeg',.9);if(ui.open&&ui.tImg)render()};im.onerror=function(){delete TILES[c.img]};im.src=c.img;return null}function tryZones(p){var c=(p.cat||'').toLowerCase(),n=(p.name||'').toLowerCase();if(/piso/.test(c))return['Living','Dormitorio','Cocina','Local comercial'];if(/cielo/.test(c))return['Techo','Galería','Baño','Cocina'];if(/exterior/.test(n))return['Fachada','Pared exterior','Galería','Quincho'];if(/placa/.test(c))return['Pared','Baño','Cocina','Frente de mueble'];return['Pared','Techo','Respaldo de cama','Frente de mueble']}
+function trySec(p){
+  if(!p.colors.length)return '';
+  var c=p.colors[ui.color]||p.colors[0];
+  var h='<div class="msec try" id="probar"><h4>Probalo en tu espacio</h4>';
+  if(!ui.tImg)return h+'<p class="try-intro">Subí una foto de tu ambiente, elegí el color y marcá dónde lo pondrías. Con eso te ayudamos a cotizarlo.</p><label class="try-drop" for="try-up"><b>📷 Subir foto de mi espacio</b><span>JPG o PNG. Desde el celular podés sacarla en el momento.</span></label><input class="vh" type="file" accept="image/*" id="try-up"></div>';
+  h+='<ol class="try-steps"><li><b>1</b>Elegí el color</li><li><b>2</b>Marcá la zona sobre la foto</li><li><b>3</b>Envianos tu idea</li></ol>';
+  h+='<div><div class="tlbl" style="margin-bottom:8px">Color · '+esc(c.n)+'</div><div class="tcols">'+p.colors.map(function(cc,i){return '<button data-color="'+i+'" aria-pressed="'+(i===ui.color)+'">'+(cc.img?'<img src="'+cc.img+'" alt="">':'<i></i>')+esc(cc.n)+'</button>'}).join('')+'</div></div>';
+  var tl=tryTile(c),bg=tl?'background-image:url('+tl+');background-size:auto 100%;background-repeat:repeat-x;background-position:left center;':(c.img?'background-image:url('+c.img+');':'');
+  h+='<div class="tsw"><div class="tstage" id="tstage"><img src="'+ui.tImg+'" alt="Foto de tu espacio">'+ui.tR.map(function(r,i){return '<div class="tz" style="left:'+r.x+'%;top:'+r.y+'%;width:'+r.w+'%;height:'+r.h+'%"><i class="tfill" style="'+bg+'opacity:'+ui.tOp+'"></i><button data-act="trydel" data-i="'+i+'" aria-label="Quitar zona">×</button></div>'}).join('')+'</div></div>';
+  h+='<p class="thint">'+(ui.tR.length?'Podés marcar más zonas o tocar × para quitar una.':'Arrastrá con el dedo o el mouse sobre la foto para marcar dónde lo pondrías.')+'</p>';
+  h+='<div class="trow"><label for="try-op" class="tlbl">Intensidad</label><input type="range" id="try-op" min="0.3" max="1" step="0.05" value="'+ui.tOp+'">'+(ui.tR.length?'<button class="btn ghost sm" data-act="tryundo">Deshacer</button>':'')+'<label class="btn ghost sm" for="try-up">Cambiar foto</label><input class="vh" type="file" accept="image/*" id="try-up"></div>';
+  h+='<div><div class="tlbl" style="margin-bottom:8px">¿Dónde iría?</div><div class="trow">'+tryZones(p).map(function(z){return '<button class="chip" data-act="tryzone" data-z="'+esc(z)+'" aria-pressed="'+(ui.tZone===z)+'">'+esc(z)+'</button>'}).join('')+'</div></div>';
+  h+='<input class="tnote" id="try-note" value="'+esc(ui.tNote)+'" placeholder="Contanos más (opcional): medidas, ambiente, etc." aria-label="Comentario">';
+  var off=ui.tR.length?'':' disabled';
+  h+='<div class="trow">'+(S.biz.whatsapp?'<button class="btn gold" data-act="trysend"'+off+'>Enviar mi idea por WhatsApp</button>':'')+'<button class="btn ghost" data-act="trydl"'+off+'>'+(canShareImg()?'Compartir imagen':'Descargar imagen')+'</button></div>';
+  return h+'</div>';
+}
+function tryMsg(p,c){return 'Hola '+S.biz.name+', armé una prueba en mi espacio con '+p.name+(c?' en tono '+c.n:'')+(ui.tZone?', para '+ui.tZone.toLowerCase():'')+'.'+(ui.tNote.trim()?' '+ui.tNote.trim().replace(/([^.!?])$/,'$1.'):'')+' ¿Me ayudan a cotizarlo?'}
+function canShareImg(){try{return !!(navigator.canShare&&window.matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[new File([''],'x.jpg',{type:'image/jpeg'})]}))}catch(e){return false}}
+function tryFile(b){return new File([b],'mi-espacio-'+String(S.biz.name||'revestex').toLowerCase().replace(/\W+/g,'-')+'.jpg',{type:'image/jpeg'})}
+function tryDownload(b){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=tryFile(b).name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000)}
+function tryCompose(p,c,cb){
+  var im=new Image();
+  im.onerror=function(){cb(null)};
+  im.onload=function(){
+    var sw=new Image();
+    function go(){
+      var W=im.naturalWidth,H=im.naturalHeight,band=Math.round(Math.max(44,W*.05)),cv=document.createElement('canvas');cv.width=W;cv.height=H+band;var x=cv.getContext('2d');
+      x.drawImage(im,0,0);
+      ui.tR.forEach(function(r){var rx=r.x/100*W,ry=r.y/100*H,rw=r.w/100*W,rh=r.h/100*H;x.save();x.globalAlpha=ui.tOp;x.beginPath();x.rect(rx,ry,rw,rh);x.clip();if(sw.naturalWidth){var s=rh/sw.naturalHeight,dw=sw.naturalWidth*s;for(var xx=rx;xx<rx+rw;xx+=dw)x.drawImage(sw,xx,ry,dw,rh)}else{x.fillStyle='#a07d2e';x.fillRect(rx,ry,rw,rh)}x.restore();x.strokeStyle='#a07d2e';x.lineWidth=Math.max(2,W/400);x.strokeRect(rx,ry,rw,rh)});
+      x.fillStyle='#221c06';x.fillRect(0,H,W,band);x.fillStyle='#f3eedd';x.font='600 '+Math.round(band*.4)+'px system-ui,sans-serif';x.textBaseline='middle';
+      x.fillText([S.biz.name,p.name,c&&c.n,ui.tZone].filter(Boolean).join(' · '),band*.4,H+band/2);
+      cv.toBlob(cb,'image/jpeg',.88);
+    }
+    var tl=tryTile(c)||(c&&c.img);if(tl){sw.onload=go;sw.onerror=go;sw.src=tl}else go();
+  };
+  im.src=ui.tImg;
 }
 /* ---------- admin ---------- */
 function admin(){
@@ -404,7 +471,7 @@ function catForm(){
 function dirty(){ui.dirty=true}
 var rt;function soon(){clearTimeout(rt);rt=setTimeout(render,250)}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
-function shrink(file,max,cb){if(!file)return;if(/heic|heif/i.test(file.type+file.name)){toast('Las fotos HEIC del iPhone no se pueden usar. Exportala como JPG y probá de nuevo.');return}toast('Procesando foto…');var url=URL.createObjectURL(file);var im=new Image();im.onload=function(){try{var s=Math.min(1,max/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.82));toast('Foto cargada. Tocá «Guardar y publicar».')}catch(e){toast('No se pudo procesar la foto.')}};im.onerror=function(){URL.revokeObjectURL(url);toast('No se pudo leer esa imagen. Probá con JPG o PNG.')};im.src=url}
+function shrink(file,max,cb,msg){if(!file)return;if(/heic|heif/i.test(file.type+file.name)){toast('Las fotos HEIC del iPhone no se pueden usar. Exportala como JPG y probá de nuevo.');return}toast('Procesando foto…');var url=URL.createObjectURL(file);var im=new Image();im.onload=function(){try{var s=Math.min(1,max/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.82));if(msg){toast(msg);return}toast('Foto cargada. Tocá «Guardar y publicar».')}catch(e){toast('No se pudo procesar la foto.')}};im.onerror=function(){URL.revokeObjectURL(url);toast('No se pudo leer esa imagen. Probá con JPG o PNG.')};im.src=url}
 document.addEventListener('paste',function(e){if(!ui.adm||!ui.sel)return;var it=e.clipboardData&&e.clipboardData.items;if(!it)return;for(var i=0;i<it.length;i++){if(it[i].type.indexOf('image')===0){var p=byId(ui.sel);e.preventDefault();shrink(it[i].getAsFile(),1400,function(u){p.img=u;dirty();render()});return}}});
 function uid(){return 'p'+Date.now().toString(36)}
 
@@ -414,7 +481,7 @@ app.addEventListener('click',function(e){
   var d=t.dataset,p=ui.sel&&byId(ui.sel);
   if(d.close&&e.target!==t)return;
   if(d.cat){ui.cat=d.cat;render();return}
-  if(d.open){ui.menu=false;ui.open=d.open;ui.color=0;ui.calc='';render();return}
+  if(d.open){ui.menu=false;ui.open=d.open;ui.color=0;ui.calc='';ui.tR=[];ui.tZone='';ui.tNote='';render();return}
   if(d.color){ui.color=+d.color;render();return}
   if(d.close){ui.open=null;ui.wk=null;render();return}
   if(d.tab){ui.tab=d.tab;ui.sel=null;render();return}
@@ -434,6 +501,20 @@ app.addEventListener('click',function(e){
   if(a==='wkup'||a==='wkdown'){var j=a==='wkup'?wi-1:wi+1;if(j>=0&&j<WI.length){var tmp=WI[wi];WI[wi]=WI[j];WI[j]=tmp;dirty();render()}return}
   if(a==='frreset'){var pp=byId(ui.sel);if(wi>=0)pp=pp.colors[wi];delete pp.fx;delete pp.fy;delete pp.zoom;dirty();render();return}
   if(a==='frc'){ui.frc=ui.frc===wi?null:wi;render();return}
+  if(a==='tryzone'){ui.tZone=ui.tZone===d.z?'':d.z;render();return}
+  if(a==='trydel'){ui.tR.splice(wi,1);render();return}
+  if(a==='tryundo'){ui.tR.pop();render();return}
+  if(a==='trydl'||a==='trysend'){
+    var tp=byId(ui.open);if(!tp||!ui.tR.length)return;var tc=tp.colors[ui.color]||tp.colors[0],msg=tryMsg(tp,tc);
+    if(a==='trysend')window.open(waLink(msg+' Te adjunto la imagen con la zona marcada.'),'_blank','noopener');
+    tryCompose(tp,tc,function(b){
+      if(!b){toast('No se pudo armar la imagen.');return}
+      if(a==='trydl'&&canShareImg()){navigator.share({files:[tryFile(b)],text:msg}).catch(function(){});return}
+      tryDownload(b);
+      toast(a==='trysend'?'Se descargó tu imagen: adjuntala en el chat de WhatsApp.':'Imagen descargada.');
+    });
+    return;
+  }
   if(a==='menu'){ui.menu=!ui.menu}
   else if(a==='menuall'){ui.menu=false;ui.cat='Todos';render();var g=document.getElementById('productos');if(g)g.scrollIntoView({behavior:'smooth'});e.preventDefault();return}
   else if(a==='close'){ui.open=null}
@@ -496,6 +577,16 @@ var wkLast=0;
 var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(!rm)setInterval(function(){var tr=document.querySelector('.wk-track');if(!tr||ui.open||ui.wk!=null||ui.adm||ui.menu||document.hidden)return;if(Date.now()-wkLast<7000||tr.matches(':hover'))return;var sl=tr.querySelector('.wk-s');if(!sl)return;if(tr.scrollLeft+tr.clientWidth>=tr.scrollWidth-4)tr.scrollTo({left:0,behavior:'smooth'});else tr.scrollBy({left:sl.offsetWidth+14,behavior:'smooth'})},4500);
 document.addEventListener('click',function(e){if(ui.menu&&!e.target.closest('.nav')){ui.menu=false;render()}});
+
+/* probalo en tu espacio: foto, intensidad, comentario y dibujo de zonas */
+app.addEventListener('change',function(e){var t=e.target;if(t.id!=='try-up'||!t.files[0])return;shrink(t.files[0],1400,function(u){ui.tImg=u;ui.tR=[];render();var s=document.getElementById('probar');if(s)s.scrollIntoView({block:'start',behavior:'smooth'})},'Foto lista. Ahora marcá la zona sobre la foto.')});
+app.addEventListener('input',function(e){var t=e.target;if(t.id==='try-op'){ui.tOp=+t.value;[].forEach.call(document.querySelectorAll('#tstage .tfill'),function(f){f.style.opacity=ui.tOp})}else if(t.id==='try-note'){ui.tNote=t.value}});
+var tdraw=null;
+function tpos(e,r){return{x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}}
+app.addEventListener('pointerdown',function(e){var st=e.target.closest&&e.target.closest('#tstage');if(!st||e.target.closest('button'))return;e.preventDefault();var r=st.getBoundingClientRect(),el=document.createElement('div');el.className='tz live';st.appendChild(el);try{st.setPointerCapture(e.pointerId)}catch(_){}tdraw={r:r,q:tpos(e,r),el:el,b:null}});
+app.addEventListener('pointermove',function(e){if(!tdraw)return;var q=tpos(e,tdraw.r),a=tdraw.q,b={x:Math.min(a.x,q.x),y:Math.min(a.y,q.y),w:Math.abs(q.x-a.x),h:Math.abs(q.y-a.y)};for(var k in b)b[k]=Math.round(b[k]*10)/10;tdraw.b=b;var s=tdraw.el.style;s.left=b.x+'%';s.top=b.y+'%';s.width=b.w+'%';s.height=b.h+'%'});
+function tend(){if(!tdraw)return;var b=tdraw.b;tdraw=null;if(b&&b.w>=2&&b.h>=2)ui.tR.push(b);render()}
+app.addEventListener('pointerup',tend);app.addEventListener('pointercancel',tend);
 
 function doc(){
   var json=JSON.stringify(S).replace(/</g,'\\u003c');
