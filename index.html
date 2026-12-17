@@ -634,8 +634,8 @@ function trySec(p){
     h+='<p class="thint"><b>Arrastrá los 4 puntos blancos hasta las esquinas reales</b> de la pared, el piso o el techo que querés revestir. También podés mover el espacio entero arrastrándolo. Si son dos zonas separadas, agregá otro espacio.</p>';
     h+='<div class="trow">'+TS.sp.map(function(x,i){return '<button class="chip" data-act="trysel" data-i="'+i+'" aria-pressed="'+(i===sel)+'">Espacio '+(i+1)+' · '+KN[x.kind]+'</button>'}).join('')+(n<4?'<button class="chip tadd" data-act="tryadd">+ Agregar otro espacio</button>':'')+'</div>';
     h+='<div class="tbox"><div class="trow"><span class="tlbl">Espacio '+(sel+1)+' es</span>'+['wall','floor','ceil'].map(function(k){return '<button class="chip" data-act="trykind" data-z="'+k+'" aria-pressed="'+(s.kind===k)+'">'+KN[k]+'</button>'}).join('')+'</div>';
-    h+='<p class="thint">'+(s.kind==='wall'?'Las medidas se calculan solas; si las sabés, corregilas para que el tamaño de las placas sea exacto.':'En pisos y techos la perspectiva se calcula sola. Marcá la zona a cubrir; si sabés las medidas, corregilas.')+'</p>';
-    h+='<div class="tdims"><label class="fld"><span>Ancho aprox. (m)</span><input id="try-w" inputmode="decimal" value="'+fmtM(dm[0])+'"></label><label class="fld"><span>'+ln+' aprox. (m)</span><input id="try-h" inputmode="decimal" value="'+fmtM(dm[1])+'"></label></div>';
+    h+='<p class="thint">'+(s.kind==='wall'?'Escribí las medidas reales para que el tamaño y la cantidad sean exactos. Si no las sabés, dejalas vacías y usamos las estimadas.':'En pisos y techos la perspectiva se calcula sola. Marcá la zona a cubrir y escribí las medidas reales. Si no las sabés, dejalas vacías y usamos las estimadas.')+'</p>';
+    h+='<div class="tdims"><label class="fld"><span>Ancho (m)</span><input id="try-w" inputmode="decimal" autocomplete="off" placeholder="Estimado: '+fmtM(dm[0])+'" value="'+esc(s.wt||'')+'"></label><label class="fld"><span>'+ln+' (m)</span><input id="try-h" inputmode="decimal" autocomplete="off" placeholder="Estimado: '+fmtM(dm[1])+'" value="'+esc(s.ht||'')+'"></label></div>';
     h+='<label class="chk"><input type="checkbox" id="try-cut"'+(s.cut?' checked':'')+'> Dejar adelante los muebles y objetos que tapan la superficie</label>';
     h+=(n>1?'<button class="btn ghost sm" data-act="trydelsp" style="justify-self:start">Quitar espacio '+(sel+1)+'</button>':'')+'</div>';
     h+='<p class="tqty">Superficie total aprox.: <b>'+fmtM(qty.a)+' m²</b>'+(qty.u&&!qKind(p)?' · necesitás unas <b>'+qty.u+' '+esc(p.unitName||'unidades')+'</b> (con 10% extra por cortes)':'')+'</p>';
@@ -993,7 +993,7 @@ app.addEventListener('click',function(e){
   if(a==='trysel'){ui.tSel=wi;render();return}
   if(a==='tryadd'){var ap=byId(ui.open);TS.sp.push(tryNewSpace(ap?tryKindFor(ap):'wall',TS.sp.length));ui.tSel=TS.sp.length-1;render();return}
   if(a==='trydelsp'){TS.sp.splice(ui.tSel,1);ui.tSel=0;render();return}
-  if(a==='trykind'){var ks=TS.sp[ui.tSel];if(ks&&ks.kind!==d.z){var nq=tryNewSpace(d.z,ui.tSel);ks.kind=d.z;ks.q=nq.q;ks.wm=0;ks.hm=0}render();return}
+  if(a==='trykind'){var ks=TS.sp[ui.tSel];if(ks&&ks.kind!==d.z){var nq=tryNewSpace(d.z,ui.tSel);ks.kind=d.z;ks.q=nq.q;ks.wm=0;ks.hm=0;ks.wt=ks.ht=''}render();return}
   if(a==='tryedit'){ui.tStep='mark';ui.tBefore=false;render();return}
   if(a==='trybefore'){ui.tBefore=!ui.tBefore;render();return}
   if(a==='tryzone'){ui.tZone=ui.tZone===d.z?'':d.z;render();return}
@@ -1080,8 +1080,10 @@ app.addEventListener('change',function(e){var t=e.target;
   if((t.id!=='try-up'&&t.id!=='try-cam')||!t.files[0])return;
   shrink(t.files[0],1600,tryUsePhoto,'Foto lista. Ahora marcá el espacio a revestir.')});
 app.addEventListener('input',function(e){var t=e.target,s=TS.sp[ui.tSel];
-  if((t.id==='try-w'||t.id==='try-h')&&s){var v=num(t.value);if(t.id==='try-w')s.wm=v>0?v:0;else s.hm=v>0?v:0;soonTry(render)}
+  if((t.id==='try-w'||t.id==='try-h')&&s){var v=qLen(t.value);if(t.id==='try-w'){s.wt=t.value;s.wm=v}else{s.ht=t.value;s.hm=v}var tq=document.querySelector('#probar .tqty b');if(tq)tq.textContent=fmtM(tryQty(byId(ui.open)).a)+' m²'}
   else if(t.id==='try-note'){ui.tNote=t.value}});
+/* al tocar una medida queda seleccionada: se escribe encima sin borrar */
+app.addEventListener('focusin',function(e){var t=e.target;if(/^(try-[wh]|q-[ab]|qo-\d+-[whxy])$/.test(t.id||'')&&t.value)setTimeout(function(){try{t.select()}catch(_){}},0)});
 var tdrag=null;
 function tpx(e,st){var r=st.getBoundingClientRect();return [Math.max(-TS.W*.02,Math.min(TS.W*1.02,(e.clientX-r.left)/r.width*TS.W)),Math.max(-TS.H*.02,Math.min(TS.H*1.02,(e.clientY-r.top)/r.height*TS.H))]}
 function tdragShow(st,si){var s=TS.sp[si],W=TS.W,H=TS.H;[].forEach.call(st.querySelectorAll('.th[data-si="'+si+'"]'),function(hd){var q=s.q[+hd.dataset.k];hd.style.left=q[0]/W*100+'%';hd.style.top=q[1]/H*100+'%'});var pg=st.querySelector('polygon[data-si="'+si+'"]');if(pg)pg.setAttribute('points',s.q.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' '));var nb=st.querySelector('.tnum[data-n="'+si+'"]');if(nb){nb.style.left=(s.q[0][0]+s.q[1][0]+s.q[2][0]+s.q[3][0])/4/W*100+'%';nb.style.top=(s.q[0][1]+s.q[1][1]+s.q[2][1]+s.q[3][1])/4/H*100+'%'}}
