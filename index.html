@@ -1120,6 +1120,13 @@ function save(){
 }
 window.addEventListener('beforeunload',function(e){if(ui.dirty){e.preventDefault();e.returnValue=''}});
 render();
+/* precios en vivo desde el sistema de Revestex */
+function livePrices(d){var pr=d&&d.precios,ch=false,v;if(!pr||typeof pr!=='object')return false;
+  function ok(x){return typeof x==='number'&&isFinite(x)&&x>0}
+  S.products.forEach(function(p){v=pr[p.id];if(ok(v)&&num(p.price)!==v){p.price=String(v);ch=true}});
+  Object.keys(pr).forEach(function(k){if(!/^pr\.\w+$/.test(k)||!ok(pr[k]))return;S.quote=S.quote||{};S.quote.pr=S.quote.pr||{};var q=k.slice(3);if(num(S.quote.pr[q])!==pr[k]){S.quote.pr[q]=String(pr[k]);ch=true}});
+  return ch}
+if(/^https?:$/.test(location.protocol)&&window.fetch)fetch('precios.json?t='+Math.floor(Date.now()/60000)).then(function(r){return r.ok?r.json():null}).then(function(d){if(livePrices(d))render()}).catch(function(){});
 var tries=0;
 function hook(){
   if(!(window.claude&&window.claude.use)){if(++tries<20)setTimeout(hook,500);return}
